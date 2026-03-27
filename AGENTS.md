@@ -54,10 +54,36 @@ A small TypeScript CLI/demo project using the `incur` CLI framework to interact 
 
 ### Error Handling
 
-- No error handling infrastructure exists yet. When adding it:
-  - Use `try`/`catch` around `fetch` calls and async operations.
-  - Throw or return descriptive errors; avoid silent failures.
-  - Use `c.ok()` / `c.error()` from the incur context for structured CLI error output.
+Error handling follows a two-layer pattern:
+
+**Layer 1 — `api.ts` (HTTP):** Wrap `fetch` calls in `try/catch`. Check `res.ok` and throw descriptive errors on HTTP failures. Re-throw with context (e.g., `"Failed to get post: HTTP 404: Not Found"`).
+
+```ts
+async getPost(input: { id: number }) {
+  try {
+    const res = await fetch(`${BASE_URL}/posts/${input.id}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    return res.json();
+  } catch (e) {
+    throw new Error(`Failed to get post: ${(e as Error).message}`);
+  }
+}
+```
+
+**Layer 2 — `cli.ts` (CLI):** Wrap API calls in `try/catch` inside `run`. Use `c.ok(data)` for success and `c.error({ code, message })` for failures. Both return `never` and produce structured output.
+
+```ts
+async run(c) {
+  try {
+    const result = await api.getPost({ id: c.args.id });
+    return c.ok(result);
+  } catch (e) {
+    return c.error({ code: "GET_FAILED", message: (e as Error).message });
+  }
+}
+```
+
+Error codes are `SCREAMING_SNAKE_CASE` strings (e.g., `CREATE_FAILED`, `GET_FAILED`).
 
 ### General Patterns
 

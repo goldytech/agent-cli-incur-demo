@@ -15,8 +15,12 @@ post.command("create", {
     userId: z.coerce.number().describe("Author user ID"),
   }),
   async run(c) {
-    const result = await api.createPost(c.args);
-    return { id: result.id, title: result.title };
+    try {
+      const result = await api.createPost(c.args);
+      return c.ok({ id: result.id, title: result.title });
+    } catch (e) {
+      return c.error({ code: "CREATE_FAILED", message: (e as Error).message });
+    }
   },
 });
 
@@ -26,8 +30,12 @@ post.command("get", {
     id: z.coerce.number().describe("Post ID"),
   }),
   async run(c) {
-    const result = await api.getPost({ id: c.args.id });
-    return result;
+    try {
+      const result = await api.getPost({ id: c.args.id });
+      return c.ok(result);
+    } catch (e) {
+      return c.error({ code: "GET_FAILED", message: (e as Error).message });
+    }
   },
 });
 
